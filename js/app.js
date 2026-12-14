@@ -401,11 +401,12 @@
     const kp = PESAING[V.usaha];
     let D = 0; KAT.forEach((k) => { if (k[0] !== kp) D += k[3] * h.n[k[0]]; });
     const fDem = Math.min(1.25, Math.max(0.75, Math.pow(D / (D_REF * skala), 0.35)));
-    const best = h.roads.reduce((a, r) => Math.max(a, ROAD[r] || 0), 0) || 0.95;
+    const jalan = h.roads.reduce((a, r) => (ROAD[r] || 0) > (ROAD[a] || 0) ? r : a, h.roads[0] || null);
+    const best = ROAD[jalan] || 0.95;
     const C = kp ? h.n[kp] : 0, Cr = kp ? C_REF[kp] * skala : 0;
     const fKomp = kp && C > Cr ? Math.max(0.75, 1 - 0.12 * Math.log(C / Cr)) : 1;
     const idx = Math.round(Math.min(1.3, Math.max(0.65, fDem * best * fKomp)) * 100) / 100;
-    return { D, fDem, road: best, C, Cr, fKomp, idx, kp };
+    return { D, fDem, road: best, jalan, C, Cr, fKomp, idx, kp };
   }
   function tampilLokasi() {
     const h = LOK.hasil, x = hitungIndeks(); if (!h || !x) return;
@@ -414,7 +415,7 @@
       <div class="chips">${KAT.filter((k) => h.n[k[0]] > 0 || k[0] === x.kp).map((k) => `<span class="chip ${k[0] === x.kp ? 'k' : ''}">${esc(k[1])} <b>${h.n[k[0]].toLocaleString('id-ID')}</b></span>`).join('')}</div>
       <div class="kv">
         <div><b>${dec(x.fDem)}</b>keramaian (skor ${dec(x.D, 0)} vs acuan ${dec(D_REF * Math.pow(h.r / 500, 2), 0)})</div>
-        <div><b>${dec(x.road)}</b>kelas jalan (${esc(h.roads[0] || 'tidak terdeteksi')})</div>
+        <div><b>${dec(x.road)}</b>kelas jalan terdekat terbaik (${esc(x.jalan || 'tidak terdeteksi')})</div>
         <div><b>${dec(x.fKomp)}</b>tekanan pesaing${kpLbl ? ` (${x.C} ${esc(kpLbl.toLowerCase())}, acuan ${dec(x.Cr, 0)})` : ' (tidak relevan)'}</div>
         <div><b>${dec(x.idx)}</b>indeks lokasi usulan</div>
       </div>
