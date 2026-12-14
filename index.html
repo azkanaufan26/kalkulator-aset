@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalkulator skema kerja sama aset PLN</title>
+<meta name="claude:search" content="Kalkulator berbasis lokasi untuk membandingkan skema Sewa, Pinjam Pakai, dan Kemitraan (bagi hasil) atas aset properti PLN. Pengguna memilih titik aset di peta atau mengisi wilayah, mengisi data aset dan rencana usaha, lalu melihat kompensasi, kemampuan bayar mitra, skor risiko, dan rekomendasi skema dalam tabel pembanding.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <p class="kicker">Perlak PLN 0004 &amp; 0031/2025 · alat bantu kajian</p>
+    <h1>Kalkulator skema kerja sama aset PLN</h1>
+    <p class="lede">Bandingkan Sewa, Pinjam Pakai, dan Kemitraan untuk satu aset. Upah, tarif, okupansi, dan biaya konstruksi menyesuaikan lokasi aset.</p>
+    <div class="actions">
+      <button type="button" id="btnContoh" class="ghost">Isi contoh (Jl. Sulawesi 17, Surabaya)</button>
+      <button type="button" id="btnKosong" class="ghost">Kosongkan</button>
+      <button type="button" id="btnSalin">Salin ringkasan</button>
+      <span id="salinInfo" class="muted" role="status"></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap grid">
+  <form id="form" class="inputs" autocomplete="off">
+    <section class="card" id="secLokasi">
+      <h2>1. Lokasi aset</h2>
+      <div id="modeInfo" class="note"></div>
+      <label for="cariLokasi">Alamat, koordinat, atau tautan Google Maps</label>
+      <div class="row2">
+        <input id="cariLokasi" type="text" placeholder="mis. Jl. Sulawesi 17 Surabaya  atau  -7.2797, 112.7457">
+        <button type="button" id="btnCari">Cari</button>
+      </div>
+      <p id="cariInfo" class="muted small" role="status"></p>
+      <div id="peta" aria-label="Peta lokasi aset. Klik untuk memindahkan titik."></div>
+      <div id="lokasiHasil"></div>
+      <div id="f-lokasi"></div>
+    </section>
+    <section class="card"><h2>2. Data aset</h2><div id="f-aset"></div></section>
+    <section class="card"><h2>3. Rencana usaha</h2><div id="f-usaha"></div></section>
+    <section class="card"><h2>4. Calon mitra</h2><div id="f-mitra"></div></section>
+    <details class="card">
+      <summary><h2>5. Parameter lanjutan</h2><span class="muted small">Kosongkan untuk memakai nilai otomatis</span></summary>
+      <div id="f-lanjut"></div>
+    </details>
+  </form>
+
+  <section class="results" aria-live="polite">
+    <div id="verdict" class="verdict"></div>
+    <div class="card flush">
+      <h2 class="pad">Perbandingan skema</h2>
+      <div class="scroll"><table id="tblBanding" class="banding"></table></div>
+    </div>
+    <div class="card">
+      <h2>Skor total</h2>
+      <div id="bars"></div>
+      <p class="muted small" id="barsNote"></p>
+    </div>
+    <div class="card flush">
+      <h2 class="pad">Matriks risiko bagi PLN</h2>
+      <div class="scroll"><table id="tblRisiko" class="banding"></table></div>
+    </div>
+    <div class="card">
+      <h2>Model usaha calon mitra di lokasi ini</h2>
+      <div id="usahaRingkas"></div>
+      <details><summary>Lihat proyeksi tahunan</summary><div class="scroll" id="tblUsaha"></div></details>
+    </div>
+    <div class="card">
+      <h2>Catatan regulasi &amp; metode pemilihan mitra</h2>
+      <div id="catatan"></div>
+    </div>
+    <div class="card">
+      <h2>Arus kas PLN per skema</h2>
+      <div class="scroll" id="tblPLN"></div>
+    </div>
+    <details class="card" id="beda">
+      <summary><h2>Perubahan dari versi Excel</h2></summary>
+      <ol>
+        <li><b>Sewa dan Pinjam Pakai tidak otomatis "Layak".</b> Kompensasi tahun ke-1 dibandingkan dengan kemampuan bayar model usaha mitra (NPV mitra = 0 pada WACC + 2%). Bila tarif melebihi kemampuan bayar, statusnya Tidak layak, kecuali ada penawaran mitra yang setara.</li>
+        <li><b>Skor finansial memakai nilai setara per tahun.</b> NPV arus kas PLN dibagi rata ke tiap tahun (anuitas), sehingga skema 3 tahun dan 5 tahun bisa dibandingkan adil. Excel membandingkan total nominal beda durasi tanpa diskonto.</li>
+        <li><b>Bagi hasil Kemitraan = persen dari omzet.</b> Kalkulator mencari persen tertinggi yang masih membuat usaha mitra layak. Bisa ditambah jaminan minimum per tahun.</li>
+        <li><b>Risiko Kemitraan dihitung, tidak dikunci 100%.</b> Porsi penerimaan yang bergantung omzet dihitung dari arus kas (turun bila ada jaminan minimum).</li>
+        <li><b>Porsi non-tunai Pinjam Pakai dipakai.</b> Bagian non-tunai dinilai sesuai persen manfaat yang diakui dan ikut ke kebutuhan pengawasan.</li>
+        <li><b>Satu aturan kategori mitra.</b> Sewa dan Pinjam Pakai kini memakai kategori "metode cepat" yang sama (bisa diganti di Parameter lanjutan; perlu dikonfirmasi ke Perlak 0031).</li>
+        <li><b>Tidak ada tambahan skor manual.</b> Pinjam Pakai tidak lagi diberi skor Sewa + 0,1. Prioritas Pinjam Pakai muncul sebagai catatan regulasi.</li>
+        <li><b>Model usaha mitra memakai pajak dan nilai sisa.</b> PPh Badan 22% (dengan kompensasi rugi) dan nilai sisa peralatan di akhir kontrak.</li>
+        <li><b>Lokasi masuk ke perhitungan.</b> Indeks lokasi dari kepadatan pesaing dan pembangkit keramaian di sekitar titik aset mengubah jumlah pengunjung.</li>
+      </ol>
+    </details>
+    <details class="card" id="asumsi">
+      <summary><h2>Asumsi &amp; sumber data</h2></summary>
+      <div id="asumsiIsi"></div>
+    </details>
+    <p class="muted small foot">Hasil kalkulator adalah alat bantu kajian, bukan pengganti penilaian KJPP, kajian HBU, atau keputusan pejabat berwenang. Data peta © kontributor OpenStreetMap.</p>
+  </section>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/model.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
